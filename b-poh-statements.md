@@ -1,7 +1,7 @@
 # B-PoH Signed Statements, version 1
 
 **Authors:** Thon Ly · Miss Aquarius (an AI collaborator, disclosed by name)
-**Status:** draft, version 1.10, 2026-11-28 (version 1: 2026-11-12; 1.1: 2026-11-13; 1.2: 2026-11-14; 1.3: 2026-11-14; 1.4: 2026-11-19; 1.5: 2026-11-25; 1.6: 2026-11-25; 1.7: 2026-11-26; 1.8: 2026-11-26; 1.9: 2026-11-27). It describes the services as they run today, and it may change. Where it and the
+**Status:** draft, version 1.11, 2026-11-30 (version 1: 2026-11-12; 1.1: 2026-11-13; 1.2: 2026-11-14; 1.3: 2026-11-14; 1.4: 2026-11-19; 1.5: 2026-11-25; 1.6: 2026-11-25; 1.7: 2026-11-26; 1.8: 2026-11-26; 1.9: 2026-11-27; 1.10: 2026-11-28). It describes the services as they run today, and it may change. Where it and the
 running code disagree, the code is the fact and this document is wrong. Reference implementations are listed in §12.
 
 > **Read this first.** This text is dedicated to the public domain under
@@ -42,7 +42,7 @@ A statement never proves:
 **A press in the loop, later a human in the loop.** Today a statement guarantees a press. The further layers of B-PoH
 (proximity, vouching and the others in the B-PoH paper) are what raise a press toward personhood. A statement records which
 layers it relied on: `poh: ["passkey"]` in a version-2 record; a version-3 record names its PRESS instead (`press`, §5): which kind
-of key pressed and how it was unlocked, never a claim about the person.
+of key pressed, how it was unlocked and, for the B-PoH app's keys, on which phone platform; never a claim about the person.
 
 ---
 
@@ -191,14 +191,24 @@ A **version-3** record (from the switch; until then every record is version 2) c
 
 ```
 { "t": "record", "v": 3, …, "press": { "key": "passkey" }, … }
-{ "t": "record", "v": 3, …, "press": { "key": "b-poh", "unlock": "biometric", "shown": "app" }, … }
+{ "t": "record", "v": 3, …, "press": { "key": "b-poh", "unlock": "biometric", "shown": "app", "platform": "android" }, … }
 ```
 
-- `press.key` is `passkey` (a passkey pressed on the signing page) or `b-poh` (a key held by the B-PoH app, in the phone's secure
-  chip, enrolled with the phone's attestation). For `b-poh`: `unlock` is `biometric`, `pin`, `face` or `touch` (how the key was
-  unlocked; Android reports only `biometric` or `pin`), and `shown` is `app` (the app showed the words) or `site` (the asking site's
-  page showed them, through the phone's passkey sheet). It says what pressed, never who. Version-2 records keep exactly their form;
-  a checker reads both.
+- `press.key` is `passkey` (a passkey pressed on the signing page) or `b-poh` (a key held by the B-PoH app in the phone's secure
+  chip, enrolled with a proof from the phone's platform). For `b-poh`: `unlock` is `biometric` or `pin` (the one way that key
+  unlocks: `biometric` is whichever sensor the phone has, a face or a finger; `face` and `touch`, reserved in v1.6, are never
+  written), `shown` is `app` (the app showed the words) or `site` (the asking site's page showed them, through the phone's passkey
+  sheet), and `platform` is `android` or `ios`. It says what pressed, never who. Version-2 records keep exactly their form; a
+  checker reads both.
+- `platform` tells a reader what was attested when the key was enrolled, so they can weigh the press:
+  - `android`: the phone attested the **key** itself: that it was made in the secure chip, and what unlocks it (Android key
+    attestation, its chain checked against Google's published root and revocation list).
+  - `ios`: Apple's App Attest attested the **app**: the genuine B-PoH app on a genuine iPhone. The app then vouched for the key, so
+    where the key lives (the Secure Enclave) and what unlocks it are the app's word, not Apple's. An iPhone key presses only in
+    the app's own screen (`shown: "app"`).
+
+  A `b-poh` record without `platform` was written before v1.11, only in the signing service's sandbox, on Android: read it as
+  `android`. ⏳ No service takes an iPhone press yet; `ios` is defined now so that its form is fixed before the first one.
 - `witnessedAt` is written **to the minute**, with no seconds. Checkers must compare it as a time, never as text (§9.3).
 - `witnessSig` is the log's record key's ECDSA P-256 / SHA-256 signature (raw `r || s`) over
   `"b-origin/record/v<v>\0" || jcs(record without witnessSig)`, `<v>` the record's own version (2 or 3). The key is published in the
@@ -234,11 +244,19 @@ lp(signature) || lp(credentialPublicKey)))`.
 2. Recompute the challenge from `nonce` and the record's claim; it must equal `claimCommitment`.
 3. `clientDataJSON` must have `type: "webauthn.get"`, challenge `claimCommitment`, and the origin the press allows: for a
    version-3 record whose `press` is `key: "b-poh"` with `shown: "app"` (pressed in the app's own screen), one of the app origins
-   (`android:apk-key-hash:<…>`) the verifier's trust file lists; for every other record, `https://sign.333.eco` — including an app
-   key pressed through the phone's passkey sheet (`shown: "site"`), whose origin the browser writes. The press is inside the log's
-   signature, so neither can pose as the other.
+   the verifier's trust file lists, in the form its `platform` names: `android:apk-key-hash:<…>` (the base64url SHA-256 of the
+   app's signing certificate) or `ios:app-id:<team ID>.<bundle ID>`; for every other record, `https://sign.333.eco` — including an
+   Android app key pressed through the phone's passkey sheet (`shown: "site"`), whose origin the browser writes. A record whose
+   `platform` and origin disagree fails, as does `platform: "ios"` with `shown: "site"`, or any other `platform`. The press is
+   inside the log's signature, so none of them can pose as another.
 4. `authenticatorData` must start with `sha256("sign.333.eco")`, and its flags must show the user was present AND verified.
 5. The signature must verify under `credentialPublicKey` (COSE) over `authenticatorData || sha256(clientDataJSON)`.
+
+In the app's own screen, the B-PoH app writes `clientDataJSON` and `authenticatorData` itself, on both platforms, as a browser
+would; what stands behind them is what `platform` names (§5). `ios:app-id:` is this specification's own form: FIDO's facet form for
+iOS, `ios:bundle-id:<bundle ID>`, leaves out the team, which App Attest binds. The App Attest assertion the signing service checks
+with an iPhone press is not part of the opening, so a checker verifies the key's signature and the origin itself and takes the App
+Attest check on the log's signed word (`platform: "ios"`).
 
 The result is: **a passkey whose public key is `credentialPublicKey` made a user-verified press over exactly this claim.** A proof is
 `{ "kind": "b-origin-proof", "version": 1, "index": <n>, "opening": <opening> }`. ⛔ A proof never carries the signer's `tagKey`,
@@ -253,7 +271,8 @@ unlock it, and the boot state, kept apart from what the app only declares. It is
 travels only with a proof its holder shares. A **revocation**, written to the public log, carries two dates: from when the key
 may have pressed for someone else, and when that became known. So it reaches backward to the presses it affects and no
 further. Removing a key from an account is not a revocation and publishes nothing. A checker reports what the key statement
-shows as of the press's minute; it never says that a person pressed (§1). The format will be defined the day the signing
+shows as of the press's minute; it never says that a person pressed (§1). An iPhone key (`platform: "ios"`, §5) has no key
+statement: its platform attested the app, not the key. The format will be defined the day the signing
 service first issues one.
 
 ---
@@ -461,6 +480,9 @@ Readers may keep their own list of names whose messages they mute. ⛔ A list is
 - **Fragments.** The check link keeps the text out of servers' logs, but it is in the reader's browser history and passes through
   any link scanner the mail provider uses, which already holds the mail. A link that a security service rewrote carries the
   fragment in its path, so a click sends the statement to that service (§8.1).
+- **Two platforms, two proofs.** An Android press stands on the phone's own attestation of the key; an iPhone press stands on
+  Apple's attestation of the app, and on the app's word about its key (§5). Neither shows that a person pressed. A checker may
+  weigh them differently; it never presents an iPhone key's unlock as attested.
 - **Names.** A name binding is only as strong as the holder's account: the fresh log-in, the identity provider's confirmation and
   the advance notice are the guards.
 
@@ -478,6 +500,8 @@ Readers may keep their own list of names whose messages they mute. ⛔ A list is
   party's. Outside timestamps (three authorities and Bitcoin) fix when each log state existed; outside witnesses are not yet
   admitted. Until they are, "public and append-only" rests on that operator and those clocks.
 - A holder's devices and language are theirs: device names are private, and a language is shown only if they choose it.
+- A record pressed with the B-PoH app names the phone's platform (`android` or `ios`, §5), so anyone reading the log learns which
+  kind of phone made it, never which phone.
 
 ## 12. Reference implementations
 
@@ -500,6 +524,11 @@ Readers may keep their own list of names whose messages they mute. ⛔ A list is
 - **v1.10 (draft), 2026-11-28:** a B-Mail may be signed as a free address (§3.1: `name: B:<address>`, the form pages show); a
   checker confirms that Look up answers that same address before trusting its keys (§9.4), since an address that sends visitors to
   an `@name` answers the name's page. Nothing else changed.
+- **v1.11 (draft), 2026-11-30:** an iPhone's B-PoH app, defined before its first press. Version-3 `b-poh` records name their
+  `platform` (`android` or `ios`, §5), which tells what was attested at enrollment: the key, or the app. §6: the iPhone origin form
+  `ios:app-id:<team ID>.<bundle ID>`, and a record's platform and origin must agree. §6.1: no key statement for an iPhone key.
+  §10 and §11: the two proofs, and what the new field shows. `unlock` is `biometric` or `pin` on both platforms; `face` and
+  `touch`, reserved in v1.6, were never written. Records written before v1.11 keep their form.
 - **v1.7 (draft), 2026-11-26:** §6.1 reserves key statements, signed by the signing service about a key held in a phone's secure
   chip, and revocations that carry two dates; nothing else changed.
 - **v1.6 (draft), 2026-11-25:** version-3 records: `press` in place of `poh` (§1, §5), and the opening's origin held to

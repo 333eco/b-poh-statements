@@ -36,6 +36,10 @@ be compared with any public block explorer.
 
 *Stamps, rotations and checks are recorded here, newest first.*
 
+### 2026-11-30 — `b-poh-statements.md` revised (version 1.11)
+
+An iPhone's B-PoH app, defined before its first press: version-3 `b-poh` records name their `platform` (`android` or `ios`, §5), which tells what was attested at enrollment, the key or the app; §6 gives the iPhone origin form `ios:app-id:<team ID>.<bundle ID>` and requires a record's platform and origin to agree; §6.1 says an iPhone key has no key statement; §10 and §11 add a line each. The version 1.10 proof was renamed to `b-poh-statements.md.r11.ots`. The new file was stamped by hand when it was pushed.
+
 ### 2026-11-28 — `b-poh-statements.md` revised (version 1.10)
 
 A B-Mail may be signed as a free address (§3.1), and a checker first confirms Look up answers that same address (§9.4). The version 1.9 proof was renamed to `b-poh-statements.md.r10.ots`. The new file was stamped by hand at the push (SHA-256 `a562f71bed5d0d7ce205399631c3e83b99556d9b59bc64b75575f680109ada49`). The RFC 3161 manifest rides the weekly run.
