@@ -1,7 +1,7 @@
 # B-PoH Signed Statements, version 1
 
 **Authors:** Thon Ly · Miss Aquarius (an AI collaborator, disclosed by name)
-**Status:** draft, version 1.11, 2026-11-30 (version 1: 2026-11-12; 1.1: 2026-11-13; 1.2: 2026-11-14; 1.3: 2026-11-14; 1.4: 2026-11-19; 1.5: 2026-11-25; 1.6: 2026-11-25; 1.7: 2026-11-26; 1.8: 2026-11-26; 1.9: 2026-11-27; 1.10: 2026-11-28). It describes the services as they run today, and it may change. Where it and the
+**Status:** draft, version 1.12, 2026-12-03 (version 1: 2026-11-12; 1.1: 2026-11-13; 1.2: 2026-11-14; 1.3: 2026-11-14; 1.4: 2026-11-19; 1.5: 2026-11-25; 1.6: 2026-11-25; 1.7: 2026-11-26; 1.8: 2026-11-26; 1.9: 2026-11-27; 1.10: 2026-11-28; 1.11: 2026-11-30). It describes the services as they run today, and it may change. Where it and the
 running code disagree, the code is the fact and this document is wrong. Reference implementations are listed in §12.
 
 > **Read this first.** This text is dedicated to the public domain under
@@ -133,18 +133,162 @@ and against the author's `@name` page (§9), and keep or hide posts in their own
 shared score. The network changes nothing. A press shows that a person approved this exact post, not that they wrote it (§1).
 The format follows §3.1's shape (a salt where the post is not public) and will be defined when it is built.
 
-### 3.4 `b-agreement/v1`: an agreement between two parties (reserved; its format is not yet defined)
+### 3.4 `b-agreement/v1`: an agreement between two parties
 
-What it will do, stated now so its date is fixed: two parties, each an `@name` or a business `#tag`, record what they both
-agreed. One exact text names both parties and what each gives the other, and each party presses it once with a passkey.
-That makes two ordinary records (§5) over the same statement. The text is the agreement and travels with the parties; the
-log holds only its fingerprint, and a salt keeps short agreements from being confirmed by guessing. Any change to the text is
-a different statement, so a changed text is a new offer and can never be accepted in place of the old one. Which press came
-first, and whether an offer was withdrawn before the other party pressed, is decided by the log's order, never by the
-recorded minute. A business is a party only through a person who presses for it, because only a person holds a passkey;
-an agent may draft an agreement; each press is a party's own passkey's (§10 says what that does and does not show). A checker reports that both passkeys pressed this exact text; it never
-says that the agreement is valid, binding or kept, and it never reports who held a passkey (§1). The format follows §3.1's
-shape and will be defined when it is built.
+Two parties record what they both agreed. One exact text names both parties and what each gives the other, and each party presses
+it once with a passkey. A party is a **person**, named by `@name` or by a free address, or a **business**, named by `#tag` and
+pressed for by a person who signs for it: only a person holds a passkey, so a business is a party only through someone who presses
+for it, and an agent may draft an agreement but never presses one (§1). The text is the agreement and travels with the parties;
+the log holds only fingerprints, and a salt keeps short agreements from being confirmed by guessing. Any change to the text is a
+different statement, so a changed text is a new offer and can never be accepted in place of the old one.
+
+```
+b-agreement/v1
+title: <one line>
+party: <@name, B:address or #tag> <legal name>
+signer: @<name> <legal name>              (only after a #tag party)
+role: <one line>                          (only after a signer line)
+party: <@name, B:address or #tag> <legal name>
+signer: …                                 (only after a #tag party)
+role: …
+open-until: YYYY-MM-DDTHH:MMZ
+language: <language tag>                  (one line, or two)
+governs: <language tag>                   (exactly when there are two language lines)
+amends: <sha256 hex>                      (only when this replaces an earlier agreement)
+salt: <32 lowercase hex characters>
+attachment: <sha256 hex> <file name>      (one line per attachment, in order)
+
+party 1 gives, <language tag> (<n> lines):
+<n lines>
+
+party 2 gives, <language tag> (<n> lines):
+<n lines>
+
+terms, <language tag> (<n> lines):
+<n lines>
+```
+
+- **Parties.** Exactly two `party:` lines, in that order: the first is **party 1**, the second **party 2**. Each names a person by
+  `@<folded name>` or by `B:<address>`, exactly as its `b-name/v1` line writes it (§3.2), or a business by `#<folded tag>`; a
+  folded name or tag is the form the registry keys on, lowercase letters and digits only (folding removes `.` and `-`), then a space and the party's legal name as that party typed it. A business party is followed by a `signer:`
+  line (the `@name` of the person who presses for it, then their legal name) and a `role:` line (that person's role, such as
+  *owner* or *director*). ⛔ A person's party line has neither. The two parties are never the same `@name`, address or `#tag`.
+  ⛔ An address issued to a thing or a bot is never a party; it may be what an agreement is about.
+- **`open-until`** is the last minute at which the second press can accept (§9.6).
+- **Languages.** One `language:` line, or two different ones. With two, both versions of every block are in the text, and
+  `governs:` names the one that controls where they differ. A translation shown outside the text is an explanation, never part of
+  the agreement.
+- **`amends`** is the SHA-256 of an earlier `b-agreement/v1` statement between the same two parties, named the same way in the same
+  order. The amending statement is the whole agreement as amended, readable on its own.
+- **`salt`** is 16 random bytes, made by the page of the party who first builds the final text, as in `b-mail/v1`.
+- **Attachments**, as in `b-mail/v1`: each file's SHA-256 and its name, whitespace collapsed. The files travel with the parties;
+  the log never sees them.
+- **Blocks.** After the last header line comes an empty line, then the blocks, one empty line between each. For each language, in
+  the order of the `language:` lines, the blocks are `party 1 gives`, `party 2 gives` and `terms`, each head ending with its line
+  count: `(1 line)`, otherwise `(<n> lines)`, so `(0 lines)` for an empty block. Exactly that many lines follow, taken as they
+  are. **The count, not the content, ends a block:** a line inside a block that looks like a head is text. Each `gives` block has
+  at least one line that is not blank; `terms` may be empty. ⭐ A side that gives nothing is a gift, which a thank is for: a page
+  that builds agreements offers a thank instead, and a checker refuses the statement.
+- **Characters, so the words shown are the words pressed.** The statement is UTF-8 in Unicode NFC, with LF line endings and
+  exactly one trailing newline. It holds no control character but LF, no tab, no space but U+0020 (no no-break or other-width
+  space), no soft hyphen, no line or paragraph separator, no byte-order mark, and no character that changes the direction of text
+  (U+061C, U+200E, U+200F, U+202A to U+202E, U+2066 to U+2069). Khmer's zero-width space (U+200B) and the joiners (U+200C, U+200D)
+  are allowed inside a line. No line ends in whitespace or a zero-width character. ⚠️ Look-alike letters from other scripts (a
+  Cyrillic *а* for a Latin *a*) still pass: no character rule can refuse them without refusing real names. A header value is one line with no leading, trailing or doubled
+  space: a title or legal name at most 200 characters, a role at most 100.
+- **What it is not for.** Money exchanged for money (a loan, with or without interest), wagers, wills and family matters, and
+  employment are outside what the signing service's agreement page builds; anyone under 18 never presses one (§3.4.2). A
+  statement records what two parties agreed; whether it binds anyone depends on the law where they are and on what they wrote.
+
+#### 3.4.1 Ending an agreement, and notices
+
+Both parties end an agreement by each pressing the same end statement; one party alone may press a notice.
+
+```
+b-agreement-end/v1
+agreement: <sha256 hex of the b-agreement/v1 statement>
+salt: <32 lowercase hex characters>
+
+reason (<n> lines):
+<n lines>
+```
+
+```
+b-agreement-notice/v1
+agreement: <sha256 hex of the b-agreement/v1 statement>
+from: party <1 or 2>
+disowns: <record number>                  (optional)
+salt: <32 lowercase hex characters>
+
+notice (<n> lines):
+<n lines>
+```
+
+The characters and blocks follow §3.4. `reason` may be empty. A notice says something (its block is not blank) or disowns a
+record: **`disowns`** names a record whose press the party says was not theirs, for example one made with a stolen phone. A
+checker reports a notice as a fact beside the agreement, never as a verdict on it.
+
+#### 3.4.2 The per-party press
+
+Each party presses its own fingerprint, never the statement's: for party `i` (1 or 2, its number in the agreement), and for every
+statement of the family (an agreement, an end, a notice),
+
+`d_i = sha256("b-agreement/v1/party\0" || u32(i) || sha256(statement))`
+
+The bytes hashed are always 57 long. The claim (§4) is fixed in every field but the fingerprint:
+
+`{ v: 2, sha256: hex(d_i), mime: "application/octet-stream", bytes: 57, source: "digitalCreation", tool: "agreement.333.eco", declared: true }`
+
+- **The two records cannot be paired.** They carry different fingerprints, and every other field is the same in every press of
+  the family, so nothing in the log ties one party's press to the other's, or tells an offer from an acceptance, an end or a
+  notice. The log shows only that a press of this family happened, and its minute.
+- **Made only on the signing service's agreement page** (`https://sign.333.eco/agreement`), including a press another app asks
+  for. That page receives the statement in its URL fragment, shows the whole text before the press, framed as written by the
+  parties, and computes `d_i` in the browser: the service receives `d_i` and never the text or its hash, and builds the claim
+  itself. It writes the tool `agreement.333.eco` only for a press made there, and **only for an account whose holder has said they
+  are 18 or older**; it refuses every other. ⛔ No app may name this tool, and a record never names the app that asked: a field
+  that varied by app would let the log pair presses again.
+- A press of `d_i` made any other way (as a file, say) is not a press of this family, and a checker ignores it (§9.6).
+
+⏳ The agreement page is not live yet, so no press of this family exists; the format is defined now so that it is fixed before the
+first one.
+
+#### 3.4.3 Test vectors
+
+The statement (556 bytes, fictional parties, a fixed test salt):
+
+```
+b-agreement/v1
+title: License to print one photograph
+party: B:7K3M-9XD2-QH4N Ana Example
+party: #examplecafe Example Cafe Co., Ltd.
+signer: @example Ben Example
+role: owner
+open-until: 2027-01-15T12:00Z
+language: en
+salt: 00112233445566778899aabbccddeeff
+
+party 1 gives, en (2 lines):
+A non-exclusive license to print the photograph "Dawn on the river" (its
+B-Origin record 48211) on the cafe's menus, for one year from the second press.
+
+party 2 gives, en (1 line):
+USD 120, paid by bank transfer within 7 days of the second press.
+
+terms, en (0 lines):
+```
+
+| | value |
+|---|---|
+| `sha256(statement)` | `40d0d240712672c7333082d061e760bd90051d92e749334648ef07dfa1a48a7d` |
+| party 1's 57 bytes | `622d61677265656d656e742f76312f7061727479000000000140d0d240712672c7333082d061e760bd90051d92e749334648ef07dfa1a48a7d` |
+| `d_1` | `3f4972e9359ab0794bef47edc6d0860389cd9382251b21886618279806c779d6` |
+| `d_2` | `fc40f3c7ded70803ed639b0f376ac452c34a500fc002a24f9e903214b47fc6e3` |
+
+Its end statement (`agreement:` the hash above, salt `ffeeddccbbaa99887766554433221100`, reason *The year is over and both sides
+are done.*): `sha256` `4f2549a7ec00d14c0dc904aa6270c78bb69b8922550311128a611cb1c7d11149` · `d_1`
+`fb26386489d23a8ea0de8dbf7152b29387da23d8d99fd5766f52259c40c2d2b5` · `d_2`
+`fb5d81773713c33af5cc74dcac8e74491b80c01b87c3461ead9414bf83a8bf36`.
 
 ### 3.5 `b-ticket/v1`: a seat at a film's premiere (reserved; its format is not yet defined)
 
@@ -173,6 +317,9 @@ never receives the statement's text, only its fingerprint, except for `b-name/v1
    verifies it against the passkey it has on file.
 4. **The record.** The service writes the record (§5) and returns to the signer's own page: the record number, the record, and the
    opening (§6). The opening goes nowhere else unless the signer sends it.
+
+**The agreement family** (§3.4) is the exception to step 1: the claim is over the party's own fingerprint `d_i`, never the
+statement's, with the fixed fields of §3.4.2, and only the agreement page makes it.
 
 ---
 
@@ -449,6 +596,41 @@ was signed before any `until`.
 
 Readers may keep their own list of names whose messages they mute. ⛔ A list is the reader's alone: never shared, never a score.
 
+### 9.6 Checking an agreement
+
+A checker holds the statement and, usually, the parties' proofs (§6). It reports facts, each scoped. ⛔ It never says *valid*,
+*binding*, *verified*, *kept* or *broken*.
+
+1. **Parse** the statement by §3.4. Anything else: *not an agreement this checker can read*.
+2. **Find the presses.** For each party compute `d_i` and find a record whose claim is exactly §3.4.2's with that fingerprint, in
+   the log or the waiting list, with a valid `witnessSig` (§5). A record of `d_i` with any other tool or field is ignored.
+3. **Check each opening** (§6). This yields each pressing passkey's public key.
+4. **Two signers.** The two pressing keys differ, and neither is listed (step 5) for the other party. Otherwise: *one passkey or
+   one name pressed both sides: not an agreement between two*.
+5. **Names, as of the press.** For a person, the pressing key is listed for that `@name` or address (§7.3), and the press came at
+   or after its `since` and before any `until`, compared **as times**. For an address, first check that the answer's `"name"` is
+   that address (§9.4). For a business, the key is listed for the signer's `@name`; whether the signer is on the business's signer
+   list is reported as *not checked* until that list is defined. Where the keys a party listed at the press are no longer listed
+   (a replaced address, a name given up), a checker that holds a record of the listing as it was (§7.1's `b-name/v1` record and the
+   registry's answer from that time) uses it and says so; otherwise it reports *signed, but not confirmed as <name>*.
+6. **Order by log index**, never by minute: the first press is the offer, the second the acceptance. The acceptance counts only if
+   its `witnessedAt` is at or before `open-until`, compared as times, and no withdrawal (§5) of the offer comes before it.
+7. **Afterwards.** End statements pressed by both parties, notices, and any withdrawal entered after both had pressed are reported
+   beside the agreement. ⛔ A withdrawal after both pressed never reads as *withdrawn*: one party cannot undo a two-party record.
+
+| the checker found | it says |
+|---|---|
+| both presses, both names confirmed, the acceptance in time, no withdrawal before it | both pressed this exact text: <party 1> (record n) · <party 2> (record m) |
+| only one press | an offer from <party> (record n), not yet pressed by <the other> |
+| the offer withdrawn before the second press | an offer from <party>, withdrawn (record w) before <the other> pressed |
+| the second press after `open-until` | an offer from <party> that lapsed; <the other>'s press came after it closed |
+| a key not listed for its party | pressed, but not confirmed as <name>: … |
+| the same key or name on both sides | one passkey or one name pressed both sides: not an agreement between two |
+| both pressed an end | both pressed this agreement, and both later pressed its end (records e, f) |
+| a notice, or a withdrawal after both pressed | both pressed this agreement · a notice from <party> (record k) · the agreement record stands |
+| an amendment | the chain, earliest first, each checked as above |
+| the log or the registry unreachable | couldn't be checked just now (⛔ never read as fine) |
+
 ---
 
 ## 10. Security considerations
@@ -485,6 +667,11 @@ Readers may keep their own list of names whose messages they mute. ⛔ A list is
   weigh them differently; it never presents an iPhone key's unlock as attested.
 - **Names.** A name binding is only as strong as the holder's account: the fresh log-in, the identity provider's confirmation and
   the advance notice are the guards.
+- **The agreement family.** A press shows a passkey, never who held it (§1); a stolen phone can press, and a notice that disowns a
+  record (§3.4.1) is the holder's answer, reported as a fact. The two presses of an agreement cannot be paired from the log, nor
+  by the signing service, which receives only `d_i`. ⚠️ In a quiet hour, two presses of the family close in time may be *guessed* to
+  belong together; nothing in the log confirms it. That two signers differ is checked by the checker (§9.6 step 4); the signing
+  service cannot check it without pairing the presses, so it does not.
 
 ## 11. Privacy considerations
 
@@ -502,6 +689,9 @@ Readers may keep their own list of names whose messages they mute. ⛔ A list is
 - A holder's devices and language are theirs: device names are private, and a language is shown only if they choose it.
 - A record pressed with the B-PoH app names the phone's platform (`android` or `ios`, §5), so anyone reading the log learns which
   kind of phone made it, never which phone.
+- **What the log shows of an agreement:** that a press of the agreement family happened, and its minute. Never the text, the
+  parties, the other party's press, or whether it was an offer, an acceptance, an end or a notice. The parties hold the text; if
+  both lose it, nothing can recover it.
 
 ## 12. Reference implementations
 
@@ -529,6 +719,9 @@ Readers may keep their own list of names whose messages they mute. ⛔ A list is
   `ios:app-id:<team ID>.<bundle ID>`, and a record's platform and origin must agree. §6.1: no key statement for an iPhone key.
   §10 and §11: the two proofs, and what the new field shows. `unlock` is `biometric` or `pin` on both platforms; `face` and
   `touch`, reserved in v1.6, were never written. Records written before v1.11 keep their form.
+- **v1.12 (draft), 2026-12-03:** `b-agreement/v1` defined before its first press (§3.4), with its end and notice statements (§3.4.1) and the per-party press
+  (§3.4.2), replacing the reservation's *two ordinary records over the same statement*: each party now presses its own
+  fingerprint, so the two cannot be paired. A party may be a free address. §9.6 checks an agreement.
 - **v1.7 (draft), 2026-11-26:** §6.1 reserves key statements, signed by the signing service about a key held in a phone's secure
   chip, and revocations that carry two dates; nothing else changed.
 - **v1.6 (draft), 2026-11-25:** version-3 records: `press` in place of `poh` (§1, §5), and the opening's origin held to

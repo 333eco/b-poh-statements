@@ -36,6 +36,14 @@ be compared with any public block explorer.
 
 *Stamps, rotations and checks are recorded here, newest first.*
 
+### 2026-12-03 — `b-poh-statements.md` revised (version 1.12)
+
+`b-agreement/v1` is defined before its first press (§3.4): its format, its end and notice statements (§3.4.1), the per-party press
+that keeps an agreement's two records from being paired (§3.4.2), test vectors (§3.4.3), and its check (§9.6); §4, §10 and §11 add
+a paragraph or an item each. The version 1.11 proof, upgraded with its Bitcoin attestation (block 978278), was renamed to
+`b-poh-statements.md.r12.ots`. The new file was stamped by hand when it was pushed (SHA-256
+`02975720e0f84e84527c6aca9e4ae825d37b7b7eacf1314d7b0d54e500a57962`). The RFC 3161 manifest rides the weekly run.
+
 ### 2026-11-30 — `b-poh-statements.md` revised (version 1.11)
 
 An iPhone's B-PoH app, defined before its first press: version-3 `b-poh` records name their `platform` (`android` or `ios`, §5), which tells what was attested at enrollment, the key or the app; §6 gives the iPhone origin form `ios:app-id:<team ID>.<bundle ID>` and requires a record's platform and origin to agree; §6.1 says an iPhone key has no key statement; §10 and §11 add a line each. The version 1.10 proof was renamed to `b-poh-statements.md.r11.ots`. The new file was stamped by hand when it was pushed.
