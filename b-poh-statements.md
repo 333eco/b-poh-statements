@@ -767,8 +767,12 @@ A checker holds the statement and, usually, the parties' proofs (§6). It report
 4. **Check the files.** Each file the reader holds has the fingerprint on its `file:` line, every listed file is present, and a file
    that is present but not listed is reported by name. ⛔ Never install a version whose files differ from the ones signed.
 5. **Check the lineage.** For `previous`, find that version's record and statement: the same name, the number below. For
-   `forked-from`, find the record of the named fingerprint: its statement names that name and number, and its license allows a
-   changed version (`change-and-give`, `change-and-sell` or `cc0`). A parent that cannot be found is reported, never assumed.
+   `forked-from`, find the record of the named fingerprint: its statement names that name and number. A parent that cannot be
+   found is reported, never assumed. Then report whether the parent's license allows what this version does: files that differ
+   from the parent's need `change-and-give`, `change-and-sell` or `cc0` (`use-and-give` allows passing it on unchanged, and `use`
+   allows neither); `deal: exchange` needs `change-and-sell` or `cc0`; and this version's own license is no looser than its parent
+   allows. A version that goes beyond its parent's license is reported, never refused by this format: the license is the parent
+   maker's term, and what follows from breaking it is the listing service's and the law's.
 6. **Report** what was checked, as §9.5 does: *signed by @name (record n), these files*, or the step that failed. ⛔ Never *safe*,
    *verified* or a score.
 
@@ -861,6 +865,10 @@ A checker holds the statement and, usually, the parties' proofs (§6). It report
 - **v1.12 (draft), 2026-12-03:** `b-agreement/v1` defined before its first press (§3.4), with its end and notice statements (§3.4.1) and the per-party press
   (§3.4.2), replacing the reservation's *two ordinary records over the same statement*: each party now presses its own
   fingerprint, so the two cannot be paired. A party may be a free address. §9.6 checks an agreement.
+- **v1.14 (draft), 2026-12-10, later:** a correction to §9.7 step 5 before any checker exists: v1.13 asked every parent for a
+  license that allows changes, which misreads `use-and-give` (it allows passing a version on unchanged) and never checked a
+  version that is sold, or licensed more loosely, than its parent allows. The step now reports what the parent's license allows
+  against what the version does. The statement format is unchanged.
 - **v1.13 (draft), 2026-12-10:** `b-skill/v1` defined (§3.6): one version of a B-Skill (a prompt, a skill or an agent) pressed by its
   maker, its files by fingerprint, its lineage pointing up only, a business's version pressed by its signer; test vectors (§3.6.1)
   and its check (§9.7). Its page, `sign.333.eco/b-skill`, has been live since 2026-12-08 with the same format but for two points,

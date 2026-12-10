@@ -36,6 +36,12 @@ be compared with any public block explorer.
 
 *Stamps, rotations and checks are recorded here, newest first.*
 
+### 2026-12-10, later — `b-poh-statements.md` revised (version 1.14)
+
+A correction to §9.7 step 5 (how a checker reports a version's lineage against its parent's license); the statement format is
+unchanged. The version 1.13 proof, still pending its Bitcoin attestation, was renamed to `b-poh-statements.md.r14.ots` (the upgrade
+script completes it). The new file was stamped by hand when it was pushed (SHA-256 `5ecaf4b97ba303f83a252462ee9b404a6515c42f24b24df7c846bd60e48b6839`).
+
 ### 2026-12-10 — `b-poh-statements.md` revised (version 1.13)
 
 `b-skill/v1` is defined (§3.6): one version of a B-Skill pressed by its maker, its files by fingerprint, its lineage pointing up
