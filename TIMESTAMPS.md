@@ -36,6 +36,14 @@ be compared with any public block explorer.
 
 *Stamps, rotations and checks are recorded here, newest first.*
 
+### 2026-12-10 — `b-poh-statements.md` revised (version 1.13)
+
+`b-skill/v1` is defined (§3.6): one version of a B-Skill pressed by its maker, its files by fingerprint, its lineage pointing up
+only, a business's version pressed by its signer; test vectors (§3.6.1) and its check (§9.7). The version 1.12 proof, already
+upgraded with its Bitcoin attestation (block 978598), was renamed to `b-poh-statements.md.r13.ots`. The new file was stamped by hand
+when it was pushed (SHA-256 `161f488bbd024d9a175a33964a341017e520a342c91ff0ba0816521eb5098799`). The RFC 3161 manifest rides the
+weekly run.
+
 ### 2026-12-03 — `b-poh-statements.md` revised (version 1.12)
 
 `b-agreement/v1` is defined before its first press (§3.4): its format, its end and notice statements (§3.4.1), the per-party press

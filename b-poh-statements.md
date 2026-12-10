@@ -300,6 +300,130 @@ earns, and nothing is paid through it. How the film's side vouches for the seat 
 reports that a passkey pressed this exact text; it never says that the holder attended, and it never reports who held the
 passkey (§1). The format follows §3.1's shape and will be defined when it is built.
 
+### 3.6 `b-skill/v1`: one version of a B-Skill
+
+A maker signs one version of one B-Skill: a prompt, a skill or an agent, as the folder of files an AI agent uses. The statement names
+the B-Skill, its version, what kind it is, how people get it, what they may do with it, the version it follows or was made from, and
+every file by its fingerprint, never its contents. It is pressed once, like any statement (§4): the log holds only its fingerprint,
+the maker keeps the text, and a salt keeps a short one from being confirmed by guessing. A business is never the one who presses:
+only a person holds a passkey, so a business's version names the person who presses for it, as a business party does in §3.4.
+
+```
+b-skill/v1
+name: <account>/<item>
+signer: @<folded name>                    (only when the account is a tag)
+version: <n>
+kind: prompt | skill | agent
+deal: thank-after | exchange
+license: use | use-and-give | change-and-give | change-and-sell | cc0
+previous: <sha256 hex>                    (exactly when the version is above 1)
+forked-from: <name> <n> <sha256 hex>      (version 1 only, when it was made from someone's version)
+salt: <32 lowercase hex characters>
+file: <sha256 hex> <path>                 (one line per file, at least one)
+sample: <sha256 hex> <file name>          (zero or more, after the files)
+```
+
+- **Exactly these lines, in this order.** UTF-8 in Unicode NFC, LF line endings, exactly one trailing newline, no space at the end
+  of a line, no control character but LF (so no tab), and none of the invisible or direction characters of §3.4 (soft hyphen, line
+  and paragraph separators, byte-order mark, direction marks and controls). A checker parses the text and writes it out again; any
+  difference is a refusal, so there is one way to write each version.
+- **`name`** is the account, a `/`, and the item. The account is `@<folded name>` (as its `b-name/v1` line writes it, §3.2),
+  `B:<address>` (the form pages show, its check character valid), or a bare `<folded tag>`: the `#` is dropped because the name is
+  also a web address, where `#` would begin a fragment. A folded name or tag is lowercase letters and digits only (folding removes
+  `.` and `-`). The item is lowercase letters, digits and single hyphens, at most 64 characters, as agent skills name themselves.
+- **`signer`** appears exactly when the account is a tag: the `@<folded name>` of the person who presses for the business. An
+  `@name` or a free address presses as itself and has no signer line.
+- **`version`** is 1, 2, 3 and so on, with no leading zero. A version number is never used twice for one name; the statement
+  cannot prevent a reuse, so a service that lists versions refuses one, and a checker that finds two reports both.
+- **`kind`**: `prompt`, `skill` or `agent`. **`deal`**: `thank-after` (get it now; thank the maker if it helped) or `exchange` (a
+  price the maker sets). The price is not in the statement: it is a listing's setting, and the fingerprint fixes the files and terms
+  a buyer saw.
+- **`license`**, one of five: `use` (use it, unchanged) · `use-and-give` (use it, and give it on unchanged) · `change-and-give`
+  (also change it and give your version) · `change-and-sell` (also sell your version) · `cc0` (dedicated to the public domain).
+- **`previous`** is the fingerprint of the version before, present exactly when the version is above 1. **`forked-from`**, on a
+  version 1 only, names the exact signed version it was made from: that version's name, number and fingerprint, never its own name.
+  Lineage points up only: no line ever names a later version or a version made from this one.
+- **`file`** lines give each file's SHA-256 and its path relative to the folder: NFC, `/` between folders, never starting with `/`,
+  no empty, `.` or `..` segment, no space at either end, no control or direction character. They are sorted by path in UTF-16
+  code-unit order (so `SKILL.md` comes before `examples/…`), and each path appears once. **`sample`** lines, after the files, give a
+  file name (never a folder) and the fingerprint of something the B-Skill made, shown to people before they take it.
+
+A checked version shows that a passkey listed for the name pressed exactly these files and terms (§9.7). ⛔ It never shows that the
+files are safe, that they do what they say, or who wrote them.
+
+The press is at `sign.333.eco/b-skill`. The statement reaches the page after `#`, so it is never sent to the service; the page shows
+it whole and in plain words, fingerprints it in the browser, and presses as §4 describes. **The opening (§6) is part of this kind:**
+before the press the page says once that signing a B-Skill shows which passkey signed it, so anyone can check that passkey against
+the page of the name it signs as. The page hands the proof back to the person who pressed.
+
+#### 3.6.1 Test vectors
+
+Four statements with fictional names; each file fingerprint is the SHA-256 of a made-up string. A first version (569 bytes,
+`sha256` `8507ace78e15d07d901d9efac8697e36198a362d8fe891406ec77d6f8b733c46`):
+
+```
+b-skill/v1
+name: @example/storyboard
+version: 1
+kind: skill
+deal: thank-after
+license: change-and-give
+salt: 9677838199f12d36f5ee971d49f68abc
+file: fc52ef06c6fc6486c2e99fa7b1076f6a7c85dad2c9d9318e7d643b44db450c8a SKILL.md
+file: 5e7b62412322f4da66b656986140c74d0898e6e2944375283b186228bbf6163d examples/scene.md
+file: 42f3f29fe589088e76a7cb01af1020255d7ae7df571219a634442d8b65cd3180 scripts/board.py
+file: 9bd15d9d5626d38037eddc59426ffd28d3ba5738fa12b9a662ec585904310c54 scripts/shots.py
+sample: 29aef83195b27118a6c6b0780fc7dafe2d4daccd3eb82ecce12708f954f265b8 dusk.mp4
+```
+
+Its next version (562 bytes, `sha256` `fbdfc980f37060fc92f9b8d66b42e3da3d8c9939a949fcb7b3a1d1b38c5b91d9`):
+
+```
+b-skill/v1
+name: @example/storyboard
+version: 2
+kind: skill
+deal: thank-after
+license: change-and-give
+previous: 8507ace78e15d07d901d9efac8697e36198a362d8fe891406ec77d6f8b733c46
+salt: 134b792091e5e2cde29804f30ac5a762
+file: 4fbbb26afd228c9c29214ea258b91d50011a72169f40b4a73440b982328d18d9 SKILL.md
+file: b21523730d39c163bdb87d578cb622271ead62dd7000ace65fdf53998a08056e examples/scene.md
+file: 3b2a303021dea4fdf8fcd775d106fbe7ac3daefcbc041872553b49eeb71cd5d9 scripts/board.py
+file: 76adf2b4be8e5f0c30414df9c197e629c13c273d914eef397230b353b573e4ab scripts/shots.py
+```
+
+Someone's own version at a free address, made from the second (328 bytes, `sha256` `fd8ca377d1b460021f54796b09baf0054b3c69227a81417534c2807e8d308ce8`):
+
+```
+b-skill/v1
+name: B:7K3M-9XD2-QH4N/storyboard
+version: 1
+kind: prompt
+deal: thank-after
+license: use-and-give
+forked-from: @example/storyboard 2 fbdfc980f37060fc92f9b8d66b42e3da3d8c9939a949fcb7b3a1d1b38c5b91d9
+salt: 781530e64d1aa0f2a1be1650ad57aa93
+file: 616e452cfb9aabfe531730b6356726b2c00fc4d2f3ec8ef13d2c2dfd6e0a34ab SKILL.md
+```
+
+A business's version, pressed by its signer (388 bytes, `sha256` `2306b6b64c0b7d6696aa975a4732b65c2094a93050157fb37bc998dbf4899ca2`):
+
+```
+b-skill/v1
+name: examplecafe/menu-film
+signer: @example
+version: 1
+kind: agent
+deal: exchange
+license: use
+salt: 0fc5a9922b5ae9d9b86bcf3a5f1ccc7f
+file: bd5924d2137197d34e8517da234672b6121bffeac58f88b6a8fc464746bbbe14 AGENT.md
+file: a641df66fa6e450600c9523a5909d96147a20faeac967af65e645656aa475853 SKILL.md
+sample: 398991009da1d251792eb353a0b7b185bc83e71e12e489e73228b554fc6cebc5 menu.mp4
+```
+
+
 ---
 
 ## 4. The press
@@ -633,6 +757,21 @@ A checker holds the statement and, usually, the parties' proofs (§6). It report
 
 ---
 
+### 9.7 Checking a B-Skill version
+
+1. **Read it.** Parse the statement as §3.6 writes it and write it out again; refuse any difference.
+2. **Find the record** (§9.3) by the statement's SHA-256.
+3. **Check the name** (§9.4) as the name it signs as: the account, or, after a tag, the signer's `@name`. For a business, the key
+   is listed for the signer's `@name`; whether the signer may sign for that business is reported as *not checked* until a
+   business's signer list is defined, as in §9.6.
+4. **Check the files.** Each file the reader holds has the fingerprint on its `file:` line, every listed file is present, and a file
+   that is present but not listed is reported by name. ⛔ Never install a version whose files differ from the ones signed.
+5. **Check the lineage.** For `previous`, find that version's record and statement: the same name, the number below. For
+   `forked-from`, find the record of the named fingerprint: its statement names that name and number, and its license allows a
+   changed version (`change-and-give`, `change-and-sell` or `cc0`). A parent that cannot be found is reported, never assumed.
+6. **Report** what was checked, as §9.5 does: *signed by @name (record n), these files*, or the step that failed. ⛔ Never *safe*,
+   *verified* or a score.
+
 ## 10. Security considerations
 
 - **A press does not show that a person pressed.** A signature needs a fresh assertion with user verification, but user
@@ -722,6 +861,10 @@ A checker holds the statement and, usually, the parties' proofs (§6). It report
 - **v1.12 (draft), 2026-12-03:** `b-agreement/v1` defined before its first press (§3.4), with its end and notice statements (§3.4.1) and the per-party press
   (§3.4.2), replacing the reservation's *two ordinary records over the same statement*: each party now presses its own
   fingerprint, so the two cannot be paired. A party may be a free address. §9.6 checks an agreement.
+- **v1.13 (draft), 2026-12-10:** `b-skill/v1` defined (§3.6): one version of a B-Skill (a prompt, a skill or an agent) pressed by its
+  maker, its files by fingerprint, its lineage pointing up only, a business's version pressed by its signer; test vectors (§3.6.1)
+  and its check (§9.7). Its page, `sign.333.eco/b-skill`, has been live since 2026-12-08 with the same format but for two points,
+  settled now, before any outside listing: a tag's signer line, and folded names of letters and digits only.
 - **v1.7 (draft), 2026-11-26:** §6.1 reserves key statements, signed by the signing service about a key held in a phone's secure
   chip, and revocations that carry two dates; nothing else changed.
 - **v1.6 (draft), 2026-11-25:** version-3 records: `press` in place of `poh` (§1, §5), and the opening's origin held to

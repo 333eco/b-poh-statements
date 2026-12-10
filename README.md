@@ -17,6 +17,7 @@ dedication covers and what it does not, and what a checked statement proves (a p
 | the press | `sign.333.eco` |
 | the public log | `log.333.eco/origin` (C2SP tiles and signed checkpoints) |
 | the check, in your browser | `explorer.333.eco/b-mail` |
+| the B-Skill press | `sign.333.eco/b-skill` |
 | the passkeys an `@name` shows | `333.eco/api/v1/names/{name}` |
 | the reference verifier | [`@333eco/origin-verify`](https://www.npmjs.com/package/@333eco/origin-verify) (CC0) |
 
